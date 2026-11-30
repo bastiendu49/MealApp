@@ -12,6 +12,7 @@ type State = {
   favorites: string[]
   libraryCount: number
   cart: CartEntry[]
+  planned: CartEntry[]
   extras: Extra[]
   checked: Checked
 }
@@ -69,6 +70,7 @@ export default function Settings({
         recipes,
         favorites: state.favorites,
         cart: state.cart,
+        planned: state.planned,
         extras: state.extras,
         checked: state.checked,
       }

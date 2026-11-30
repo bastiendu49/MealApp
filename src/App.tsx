@@ -85,6 +85,9 @@ export default function App() {
   const [favoriteList, setFavoriteList, favState] = usePersisted<string[]>('favorites', INITIAL_FAVORITES)
   const [prefs, setPrefsRaw, prefsState] = usePersisted<MenuPrefs>('prefs', DEFAULT_PREFS)
   const [cart, setCart, cartState] = usePersisted<CartEntry[]>('cart', [])
+  // Repas achetés, en attente d'être cuisinés : « Courses terminées » les y range au lieu de
+  // les effacer, pour qu'on puisse refaire des courses sans perdre ce qui est prévu.
+  const [planned, setPlanned, plannedState] = usePersisted<CartEntry[]>('planned', [])
   const [checked, setChecked, checkedState] = usePersisted<Checked>('checked', {})
   const [extras, setExtras, extrasState] = usePersisted<Extra[]>('extras', [])
 
@@ -123,7 +126,11 @@ export default function App() {
     }),
     [ingredients, favorites],
   )
-  const pool = useMemo(() => menuPool(recipes, menuPrefs.wishes, ctx), [recipes, menuPrefs.wishes, ctx])
+  // Un repas déjà acheté et prévu ne revient pas dans le prochain menu généré.
+  const pool = useMemo(() => {
+    const plannedIds = new Set(planned.map((e) => e.recipeId))
+    return menuPool(recipes, menuPrefs.wishes, ctx).filter((r) => !plannedIds.has(r.id))
+  }, [recipes, menuPrefs.wishes, ctx, planned])
   const listCount = useMemo(
     () => buildShoppingList({ cart, recipes, ingredients, extras }).groups.reduce((n, g) => n + g.lines.length, 0),
     [cart, recipes, ingredients, extras],
@@ -170,6 +177,7 @@ export default function App() {
         setStored(stored.filter((s) => s.id !== r.id))
         // Un repas supprimé ne doit pas rester au menu : il y deviendrait invisible.
         setCart(cart.filter((e) => e.recipeId !== r.id))
+        setPlanned(planned.filter((e) => e.recipeId !== r.id))
         setFavoriteList(favoriteList.filter((id) => id !== r.id))
         setViewingId(null)
         setEditing(undefined)
@@ -178,7 +186,7 @@ export default function App() {
   }
 
   const viewing = recipes.find((r) => r.id === viewingId) ?? null
-  const states = [ingState, recipeState, favState, prefsState, cartState, checkedState, extrasState]
+  const states = [ingState, recipeState, favState, prefsState, cartState, plannedState, checkedState, extrasState]
   const error = states.find((s) => s.error)?.error ?? null
   const loading = states.some((s) => !s.loaded)
   const openSettings = () => setSettings(true)
@@ -196,6 +204,8 @@ export default function App() {
           <Menu
             cart={cart}
             setCart={setCart}
+            planned={planned}
+            setPlanned={setPlanned}
             recipes={recipes}
             pool={pool}
             prefs={menuPrefs}
@@ -240,6 +250,7 @@ export default function App() {
               })
             }
             onFinish={() => {
+              setPlanned([...planned, ...cart])
               setCart([])
               setChecked({})
               setExtras([])
@@ -301,6 +312,7 @@ export default function App() {
             favorites: favoriteList,
             libraryCount: LIBRARY.length,
             cart,
+            planned,
             extras,
             checked,
           }}
@@ -316,6 +328,7 @@ export default function App() {
             setStored(pruneUnchangedCopies(imported, LIBRARY))
             setIngredients(backup.ingredients)
             setCart(backup.cart)
+            setPlanned(backup.planned ?? [])
             setExtras(backup.extras)
             setChecked(backup.checked)
             if (backup.favorites) setFavoriteList(backup.favorites)

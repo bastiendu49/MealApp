@@ -31,6 +31,8 @@ export type Backup = {
   ingredients: Ingredient[]
   recipes: (Omit<Recipe, 'photo'> & { photo?: string })[]
   cart: CartEntry[]
+  /** Repas achetés, pas encore cuisinés. Absent des fichiers plus anciens : rien de prévu. */
+  planned?: CartEntry[]
   extras: Extra[]
   checked: Checked
 }
@@ -128,15 +130,8 @@ export function parseBackup(text: string): Result {
     })
   }
 
-  const cart: CartEntry[] = Array.isArray(raw.cart)
-    ? raw.cart.flatMap((e) => {
-        if (!isObject(e)) return []
-        const recipeId = str(e.recipeId)
-        const servings = Number(e.servings)
-        if (!recipeId || !Number.isFinite(servings) || servings < 1) return []
-        return [{ id: str(e.id) || uid(), recipeId, servings }]
-      })
-    : []
+  const cart = entries(raw.cart)
+  const planned = entries(raw.planned)
 
   const extras: Extra[] = Array.isArray(raw.extras)
     ? raw.extras.flatMap((e) => {
@@ -174,11 +169,24 @@ export function parseBackup(text: string): Result {
       ingredients,
       recipes,
       cart,
+      planned,
       extras,
       checked,
       ...(favorites ? { favorites } : {}),
     },
   }
+}
+
+/** Repas au menu ou prévus : une entrée bancale est écartée, le reste du fichier passe. */
+function entries(v: unknown): CartEntry[] {
+  if (!Array.isArray(v)) return []
+  return v.flatMap((e) => {
+    if (!isObject(e)) return []
+    const recipeId = str(e.recipeId)
+    const servings = Number(e.servings)
+    if (!recipeId || !Number.isFinite(servings) || servings < 1) return []
+    return [{ id: str(e.id) || uid(), recipeId, servings }]
+  })
 }
 
 /** Métadonnées facultatives : une valeur inconnue est ignorée, jamais une cause de refus. */

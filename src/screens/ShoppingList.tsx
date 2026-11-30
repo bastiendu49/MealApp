@@ -249,7 +249,11 @@ export default function ShoppingList({
 
       {finishing && (
         <Confirm
-          message="Vider le menu, les articles ajoutés et toutes les cases cochées ?"
+          message={
+            cart.length > 0
+              ? `Les ${cart.length} repas passent dans « Repas prévus » (onglet Menu). Les articles ajoutés et les cases cochées sont vidés.`
+              : 'Vider les articles ajoutés et toutes les cases cochées ?'
+          }
           confirmLabel="Terminer"
           onConfirm={() => {
             onFinish()

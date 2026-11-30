@@ -96,7 +96,7 @@ describe('parseBackup — acceptation', () => {
         recipes: valid.recipes,
       }),
     )
-    expect(data).toMatchObject({ cart: [], extras: [], checked: {} })
+    expect(data).toMatchObject({ cart: [], planned: [], extras: [], checked: {} })
   })
 
   it('range dans Autres un rayon inconnu au lieu de tout refuser', () => {
@@ -146,6 +146,7 @@ describe('aller-retour export puis import', () => {
       ingredients: CATALOGUE,
       recipes: BASE_RECIPES,
       cart: [{ id: 'c1', recipeId: 'demo-ratatouille', servings: 6 }],
+      planned: [{ id: 'p1', recipeId: 'demo-ratatouille', servings: 2 }],
       extras: [{ id: 'x1', ingredientId: 'cafe', qty: null }],
       checked: { tomate: 10, sel: null },
     }
@@ -155,6 +156,7 @@ describe('aller-retour export puis import', () => {
     expect(data.recipes.map((r) => r.name)).toEqual(BASE_RECIPES.map((r) => r.name))
     expect(data.recipes[0].items).toEqual(BASE_RECIPES[0].items)
     expect(data.cart).toEqual(exported.cart)
+    expect(data.planned).toEqual(exported.planned)
     expect(data.extras).toEqual(exported.extras)
     expect(data.checked).toEqual(exported.checked)
   })

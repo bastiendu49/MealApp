@@ -5,7 +5,7 @@ import { QUICK_MINUTES } from '../domain/recipeFilters'
 import { uid } from '../domain/store'
 import type { CartEntry, Recipe } from '../domain/types'
 import { Confirm } from '../lib/Confirm'
-import { IconCart, IconPlus, IconShuffle } from '../lib/icons'
+import { IconCart, IconCheck, IconPlus, IconShuffle } from '../lib/icons'
 import { Pill, ScreenHeader, Stepper, Thumb } from './common'
 import { metaLine, people } from './labels'
 
@@ -20,6 +20,9 @@ export type MenuPrefs = {
 type Props = {
   cart: CartEntry[]
   setCart: (next: CartEntry[]) => void
+  /** Repas déjà achetés (« Courses terminées »), qu'il reste à cuisiner. */
+  planned: CartEntry[]
+  setPlanned: (next: CartEntry[]) => void
   recipes: Recipe[]
   /** Recettes qui respectent les envies du moment : le générateur et « Remplacer » y piochent. */
   pool: Recipe[]
@@ -46,6 +49,8 @@ const WISHES: [keyof Wishes, string][] = [
 export default function Menu({
   cart,
   setCart,
+  planned,
+  setPlanned,
   recipes,
   pool,
   prefs,
@@ -56,14 +61,22 @@ export default function Menu({
   onSeeList,
   onSettings,
 }: Props) {
+  // Après « Courses terminées », le menu est vide et les repas attendent dans « Repas prévus » :
+  // c'est là qu'on veut arriver en ouvrant l'app pour savoir quoi cuisiner.
+  const [segment, setSegment] = useState<'menu' | 'planned'>(
+    cart.length === 0 && planned.length > 0 ? 'planned' : 'menu',
+  )
   const [confirming, setConfirming] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const byId = new Map(recipes.map((r) => [r.id, r]))
   // Un repas dont la recette a disparu reste ignoré, comme dans la liste de courses.
-  const meals = cart.flatMap((entry) => {
-    const recipe = byId.get(entry.recipeId)
-    return recipe ? [{ entry, recipe }] : []
-  })
+  const resolve = (entries: CartEntry[]) =>
+    entries.flatMap((entry) => {
+      const recipe = byId.get(entry.recipeId)
+      return recipe ? [{ entry, recipe }] : []
+    })
+  const meals = resolve(cart)
+  const plannedMeals = resolve(planned)
 
   const generate = () => {
     setConfirming(false)
@@ -95,14 +108,59 @@ export default function Menu({
     setCart(cart.map((e) => (e.id === entry.id ? { ...e, servings } : e)))
 
   const subtitle =
-    meals.length === 0
-      ? 'Aucun repas prévu'
-      : `${meals.length} repas · ${listCount} article${listCount > 1 ? 's' : ''} à acheter`
+    segment === 'planned'
+      ? plannedMeals.length === 0
+        ? 'Aucun repas en attente'
+        : `${plannedMeals.length} repas à cuisiner`
+      : meals.length === 0
+        ? 'Aucun repas à acheter'
+        : `${meals.length} repas · ${listCount} article${listCount > 1 ? 's' : ''} à acheter`
 
   return (
     <>
       <ScreenHeader title="Mon menu" subtitle={subtitle} onSettings={onSettings} />
 
+      <div className="segmented" role="tablist">
+        <button role="tab" type="button" aria-selected={segment === 'menu'} onClick={() => setSegment('menu')}>
+          À acheter · {meals.length}
+        </button>
+        <button role="tab" type="button" aria-selected={segment === 'planned'} onClick={() => setSegment('planned')}>
+          Repas prévus · {plannedMeals.length}
+        </button>
+      </div>
+
+      {segment === 'planned' ? (
+        <section className="meals">
+          {plannedMeals.length === 0 ? (
+            <p className="muted empty">
+              Rien en attente. Quand tu appuies sur « Courses terminées », les repas achetés arrivent ici
+              jusqu’à ce que tu les cuisines.
+            </p>
+          ) : (
+            <ul className="meal-list">
+              {plannedMeals.map(({ entry, recipe }) => (
+                <li key={entry.id} className="meal">
+                  <button type="button" className="meal-head" onClick={() => onOpen(recipe)}>
+                    <Thumb recipe={recipe} className="meal-emoji" />
+                    <span className="meal-text">
+                      <span className="meal-index">{people(entry.servings)}</span>
+                      <span className="meal-name">{recipe.name}</span>
+                      <span className="meal-meta">{metaLine(recipe)}</span>
+                    </span>
+                  </button>
+                  <div className="meal-actions">
+                    <button type="button" onClick={() => setPlanned(planned.filter((e) => e.id !== entry.id))}>
+                      <IconCheck size={18} /> Cuisiné
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="version muted">Mes Repas · version {__BUILD__}</p>
+        </section>
+      ) : (
+      <>
       <section className="card generator">
         <h2>Générer mon menu</h2>
         <div className="gen-row">
@@ -201,8 +259,10 @@ export default function Menu({
       </section>
 
       <p className="version muted">Mes Repas · version {__BUILD__}</p>
+      </>
+      )}
 
-      {meals.length > 0 && (
+      {segment === 'menu' && meals.length > 0 && (
         <div className="bottom-bar fixed">
           <button type="button" className="primary big" onClick={onSeeList}>
             <IconCart size={20} /> Voir la liste de courses · {listCount}
