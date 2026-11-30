@@ -118,7 +118,7 @@ export const JOW_FAVORITES = [
      Dans le plat à four, les mélanger avec 2 c. à s. d'huile d'olive, 1 c. à c. d'herbes de Provence, du sel et du poivre, et les étaler en une seule couche.
      Éplucher les 2 gousses d'ail et les hacher très finement. Laver la ciboulette et la ciseler en petits tronçons de 3 mm. Mélanger avec les 80 g de fromage frais et du poivre.
      Ouvrir chaque blanc de poulet en portefeuille : l'entailler sur toute la longueur par le côté le plus épais, sans aller jusqu'au bout, pour former une poche.
-     Garnir chaque poche avec la moitié du fromage aux herbes, refermer et poser les blancs sur les pommes de terre.
+     Garnir chaque poche avec la moitié du fromage aux herbes, refermer et poser les blancs de poulet sur les pommes de terre.
      Parsemer les 100 g de lardons autour du poulet.
      Cuire 35 minutes : les pommes de terre doivent être dorées et le poulet cuit à cœur (le jus qui s'en écoule est clair).`,
   ),
